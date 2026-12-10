@@ -637,10 +637,11 @@ const pdtPeriod=()=>opsPeriod();
 const pdtVisible=()=>{let {from,to}=pdtPeriod();return pdtItems.filter(r=>r.process_date>=from&&r.process_date<=to&&(opsLine==='ALL'||r.region===opsLine));};
 const pdtRegions=()=>[...new Set(pdtItems.map(r=>r.region).filter(Boolean))].sort();
 const pdtSelect=()=>`<div class="ops-filter"><input type="date" class="field" id="opsDate" value="${pdtEscape(opsDate)}"><select id="opsDays" class="field">${[1,7,30].map(n=>`<option value="${n}" ${opsDays===n?'selected':''}>${n} Hari</option>`).join('')}</select><select id="opsLine" class="field"><option value="ALL">Semua REGION</option>${pdtRegions().map(x=>`<option value="${pdtEscape(x)}" ${opsLine===x?'selected':''}>${pdtEscape(x)}</option>`).join('')}</select></div>`;
-const pdtRender=()=>{if(view!=='pdt')return;const root=$('view-pdt');if(!root)return;const rows=pdtVisible(),reg=new Map();rows.forEach(r=>reg.set(r.region,(reg.get(r.region)||0)+1));root.innerHTML=`<div class="ops-hero"><div class="ux-kicker">OPERATIONS INTELLIGENCE · ORION</div><h2>Mirroring PDT · Keylogger Orion</h2><p class="ops-note">Data temuan per AWB. REGION tidak disamakan dengan LINE. Tidak digabung atau dijumlahkan ulang dengan PS8.</p></div>${pdtSelect()}<div class="ops-actions"><button class="ux-button gradient" id="pdtUpload">↥ Upload Excel / CSV</button><button class="ux-button teal" id="pdtManual">＋ Input Manual</button><button class="ux-button" id="pdtTemplate">↓ Template CSV</button><button class="ux-button" id="pdtExport">↓ Ekspor CSV</button></div><div class="ops-grid">${opsKpi('Total Temuan AWB',fmt(rows.length),'Satu AWB per tanggal')}${opsKpi('REGION tercatat',fmt(reg.size),'Dalam periode')}${opsKpi('Tanggal tercatat',fmt(new Set(rows.map(r=>r.process_date)).size),'Dalam periode')}</div><div class="ops-section"><h3>Temuan per REGION</h3>${opsBars([...reg].map(([name,total])=>({name:name||'—',total})).sort((a,b)=>b.total-a.total))}</div><div class="ops-section"><h3>Detail Keylogger Orion</h3><div class="ops-tablewrap"><table class="ops-table"><thead><tr>${['Tanggal','Jam','User Orion','REAL AWB','AWB Dest','Status','Indikasi Bag','Bag Dest','Check','REGION','Service','Aksi'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.slice().sort((a,b)=>b.process_date.localeCompare(a.process_date)).map(r=>`<tr>${pdtCols.slice(0,11).map(k=>`<td>${pdtEscape(r[k])}</td>`).join('')}<td>${legutiIsAdmin(S.role)?`<button class="btn" data-pdt-edit="${r.id}">Edit</button> <button class="btn danger" data-pdt-delete="${r.id}">Hapus</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="12" class="ops-empty">Belum ada data pada periode ini.</td></tr>'}</tbody></table></div></div>`;
+const pdtRender=()=>{if(view!=='pdt')return;const root=$('view-pdt');if(!root)return;const rows=pdtVisible(),reg=new Map();rows.forEach(r=>reg.set(r.region,(reg.get(r.region)||0)+1));root.innerHTML=`<div class="ops-hero"><div class="ux-kicker">OPERATIONS INTELLIGENCE · ORION</div><h2>Mirroring PDT · Keylogger Orion</h2><p class="ops-note">Data temuan per AWB. REGION tidak disamakan dengan LINE. Tidak digabung atau dijumlahkan ulang dengan PS8.</p></div>${pdtSelect()}<div class="ops-actions"><button class="ux-button gradient" id="pdtUpload">↥ Upload Excel / CSV</button><button class="ux-button teal" id="pdtManual">＋ Input Manual</button><button class="ux-button" id="pdtTemplate">↓ Template CSV</button><button class="ux-button" id="pdtExport">↓ Ekspor CSV</button></div><div class="ops-grid">${opsKpi('Total Temuan AWB',fmt(rows.length),'Satu AWB per tanggal')}${opsKpi('REGION tercatat',fmt(reg.size),'Dalam periode')}${opsKpi('Tanggal tercatat',fmt(new Set(rows.map(r=>r.process_date)).size),'Dalam periode')}</div><div id="pdtLiveBox"></div><div class="ops-section"><h3>Temuan per REGION</h3>${opsBars([...reg].map(([name,total])=>({name:name||'—',total})).sort((a,b)=>b.total-a.total))}</div><div class="ops-section"><h3>Detail Keylogger Orion</h3><div class="ops-tablewrap"><table class="ops-table"><thead><tr>${['Tanggal','Jam','User Orion','REAL AWB','AWB Dest','Status','Indikasi Bag','Bag Dest','Check','REGION','Service','Aksi'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.slice().sort((a,b)=>b.process_date.localeCompare(a.process_date)).map(r=>`<tr>${pdtCols.slice(0,11).map(k=>`<td>${pdtEscape(r[k])}</td>`).join('')}<td>${legutiIsAdmin(S.role)?`<button class="btn" data-pdt-edit="${r.id}">Edit</button> <button class="btn danger" data-pdt-delete="${r.id}">Hapus</button>`:'—'}</td></tr>`).join('')||'<tr><td colspan="12" class="ops-empty">Belum ada data pada periode ini.</td></tr>'}</tbody></table></div></div>`;
 root.querySelector('#opsDate').onchange=e=>{opsDate=e.target.value;pdtRender()};root.querySelector('#opsDays').onchange=e=>{opsDays=Number(e.target.value);pdtRender()};root.querySelector('#opsLine').onchange=e=>{opsLine=e.target.value;pdtRender()};
 root.querySelector('#pdtUpload').onclick=pdtImport;root.querySelector('#pdtManual').onclick=()=>pdtForm();root.querySelector('#pdtTemplate').onclick=pdtTemplate;root.querySelector('#pdtExport').onclick=pdtExport;
 root.querySelectorAll('[data-pdt-edit]').forEach(b=>b.onclick=()=>pdtForm(pdtItems.find(r=>r.id===Number(b.dataset.pdtEdit))));root.querySelectorAll('[data-pdt-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus data AWB ini?'))return;try{let {error}=await sb.from('pdt_keylogger').delete().eq('id',Number(b.dataset.pdtDelete));if(error)throw error;await pdtLoad();pdtRender();toast('Data dihapus')}catch(e){alert('Gagal menghapus: '+e.message)}});
+pdtLiveRender();
 };
 const pdtLoad=async()=>{pdtItems=await all('pdt_keylogger','*','id');window.__legutiPdtItems=pdtItems};
 const pdtDate=(value,year)=>{let v=String(value||'').trim();if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;const m=v.match(/^(\d{1,2})[\s\/-]([a-zA-Z]{3,}|\d{1,2})(?:[\s\/-](\d{2,4}))?$/);if(!m)return '';const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];let mo=/^\d+$/.test(m[2])?Number(m[2]):months.indexOf(m[2].toLowerCase().slice(0,3))+1;let y=m[3]?Number(m[3]):year;if(y<100)y+=2000;let d=Number(m[1]);if(mo<1||mo>12||d<1||d>31)return '';let iso=`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const dt=new Date(iso+'T00:00:00Z');return !Number.isNaN(dt.valueOf())&&dt.toISOString().slice(0,10)===iso?iso:''};
@@ -653,8 +654,52 @@ const pdtCsvCell=x=>'"'+String(x??'').replace(/"/g,'""')+'"';
 const pdtCsv=rows=>[pdtLabels.join(','),...rows.map(r=>pdtCols.map(k=>pdtCsvCell(r[k])).join(','))].join('\r\n');
 const pdtExport=()=>userDownload('JNE_Leguti_Keylogger_Orion.csv',pdtCsv(pdtVisible()));
 const pdtTemplate=()=>userDownload('Template_Keylogger_Orion.csv',pdtCsv([]));
-const _opsRenderOriginal=opsRender;opsRender=function(){if(view==='pdt')return pdtRender();return _opsRenderOriginal()};
-const _pullOriginal=pull;pull=async function(){await _pullOriginal();await pdtLoad()};
+let pdtLiveRows=[],pdtLiveSub=false;
+const pdtLiveGroups=()=>{
+  const m=new Map();
+  for(const r of pdtLiveRows){
+    const key=`${r.app_source}_${r.session_id}`;
+    if(!m.has(key)){
+      const jamShort=(r.jam||'00:00:00').slice(0,5).replace(/:/g,'-');
+      const prefix=r.app_source==='KEYLOGGER'?'RITADI_KEYLOGGER':'RITADI_SCANAUDIT';
+      m.set(key,{key,fileName:`${prefix}_${r.tanggal}_${jamShort}`,device:r.device_name||'-',user:r.user_name||'',tanggal:r.tanggal,jam:r.jam,items:[],valid:0});
+    }
+    const g=m.get(key);
+    g.items.push(r);
+    if(r.status==='VALID')g.valid++;
+    if(!g.user&&r.user_name)g.user=r.user_name;
+  }
+  return [...m.values()];
+};
+const pdtLiveDownload=key=>{
+  const g=pdtLiveGroups().find(x=>x.key===key);
+  if(!g)return;
+  const cell=v=>{const s=String(v??'');return /[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+  const sorted=[...g.items].sort((a,b)=>a.id-b.id);
+  const head='Awb_number,Tanggal,Jam,USER,Destinasi,Kiloan,Status';
+  const body=sorted.map(r=>[`="${r.awb_number}"`,r.tanggal,r.jam,r.user_name||'',r.destination||'',r.weight||'',r.status].map(cell).join(','));
+  userDownload(`${g.fileName}.csv`,[head,...body].join('\r\n'));
+};
+const pdtLiveRender=()=>{
+  const box=document.getElementById('pdtLiveBox');
+  if(!box)return;
+  const groups=pdtLiveGroups();
+  box.innerHTML=`<div class="ops-section"><div class="ux-panel-head"><h3>📥 Hasil Scan PDT Live (Siap Unduh)</h3><button type="button" class="btn" id="pdtLiveRefresh">↻ Refresh</button></div>${groups.length?`<div class="ops-tablewrap"><table class="ops-table"><thead><tr><th>File Hasil Sesi</th><th>Perangkat / User</th><th>Jumlah Scan</th><th>Aksi</th></tr></thead><tbody>${groups.map(g=>`<tr><td><b>${esc(g.fileName)}</b></td><td>${esc(g.device)} · <span class="ux-tag">${esc(g.user||'-')}</span></td><td>${fmt(g.valid)} Valid / ${fmt(g.items.length)} Total</td><td><button type="button" class="ux-button teal" data-pdt-dl="${esc(g.key)}">↓ DOWNLOAD HASIL</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="ops-empty">Belum ada kiriman scan live dari perangkat PDT.</div>'}</div>`;
+  box.querySelector('#pdtLiveRefresh').onclick=()=>pdtLiveLoad();
+  box.querySelectorAll('[data-pdt-dl]').forEach(b=>b.onclick=()=>pdtLiveDownload(b.dataset.pdtDl));
+};
+const pdtLiveLoad=async()=>{
+  if(!sb)return;
+  const{data:x,error}=await sb.from('pdt_scan_logs').select('*').order('id',{ascending:false}).limit(5000);
+  if(!error&&Array.isArray(x)){pdtLiveRows=x;if(view==='pdt')pdtLiveRender()}
+};
+const pdtLiveWatch=()=>{
+  if(!sb||pdtLiveSub)return;
+  pdtLiveSub=true;
+  sb.channel('pdt-scan-logs-live').on('postgres_changes',{event:'INSERT',schema:'public',table:'pdt_scan_logs'},()=>{pdtLiveLoad()}).subscribe();
+};
+const _opsRenderOriginal=opsRender;opsRender=function(){if(view==='pdt'){pdtRender();pdtLiveLoad();return}return _opsRenderOriginal()};
+const _pullOriginal=pull;pull=async function(){await _pullOriginal();await pdtLoad();await pdtLiveLoad();pdtLiveWatch()};
 
 })();
 </script><script>
