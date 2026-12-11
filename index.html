@@ -688,19 +688,29 @@ const pdtLiveRender=()=>{
   box.querySelector('#pdtLiveRefresh').onclick=()=>pdtLiveLoad();
   box.querySelectorAll('[data-pdt-dl]').forEach(b=>b.onclick=()=>pdtLiveDownload(b.dataset.pdtDl));
 };
+let pdtLiveBusy=false,pdtLiveTimer=null;
 const pdtLiveLoad=async()=>{
-  if(!sb)return;
-  const{data:x,error}=await sb.from('pdt_scan_logs').select('*').order('id',{ascending:false}).limit(5000);
-  if(!error&&Array.isArray(x)){pdtLiveRows=x;if(view==='pdt')pdtLiveRender()}
+  if(!sb||pdtLiveBusy)return;
+  pdtLiveBusy=true;
+  try{
+    const{data:x,error}=await sb.from('pdt_scan_logs').select('*').order('id',{ascending:false}).limit(5000);
+    if(!error&&Array.isArray(x)){
+      pdtLiveRows=x;
+      if(view==='pdt')pdtLiveRender();
+    }
+  }finally{
+    pdtLiveBusy=false;
+  }
 };
 const pdtLiveWatch=()=>{
   if(!sb||pdtLiveSub)return;
   pdtLiveSub=true;
-  sb.channel('pdt-scan-logs-live').on('postgres_changes',{event:'INSERT',schema:'public',table:'pdt_scan_logs'},()=>{pdtLiveLoad()}).subscribe();
+  sb.channel('pdt-scan-logs-live').on('postgres_changes',{event:'*',schema:'public',table:'pdt_scan_logs'},()=>{pdtLiveLoad()}).subscribe();
+  pdtLiveTimer=setInterval(()=>{if(view==='pdt'&&!document.hidden)pdtLiveLoad()},3000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='pdt')pdtLiveLoad()});
 };
-const _opsRenderOriginal=opsRender;opsRender=function(){if(view==='pdt'){pdtRender();pdtLiveLoad();return}return _opsRenderOriginal()};
+const _opsRenderOriginal=opsRender;opsRender=function(){if(view==='pdt'){pdtRender();pdtLiveLoad();pdtLiveWatch();return}return _opsRenderOriginal()};
 const _pullOriginal=pull;pull=async function(){await _pullOriginal();await pdtLoad();await pdtLiveLoad();pdtLiveWatch()};
-
 })();
 </script><script>
 /* ===== LEGUTI AI: chat Gemini via /api/chat ===== */
