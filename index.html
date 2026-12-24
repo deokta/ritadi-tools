@@ -655,14 +655,28 @@ const pdtCsv=rows=>[pdtLabels.join(','),...rows.map(r=>pdtCols.map(k=>pdtCsvCell
 const pdtExport=()=>userDownload('JNE_Leguti_Keylogger_Orion.csv',pdtCsv(pdtVisible()));
 const pdtTemplate=()=>userDownload('Template_Keylogger_Orion.csv',pdtCsv([]));
 let pdtLiveRows=[],pdtLiveSub=false;
-const pdtLiveGroups=()=>{
+const pdtLiveGroups=(onlyRtd=false)=>{
   const m=new Map();
   for(const r of pdtLiveRows){
+    const isRtd=r.app_source==='RTD_TRACEDESK';
+    if(onlyRtd!==isRtd)continue;
     const key=`${r.app_source}_${r.session_id}`;
     if(!m.has(key)){
       const jamShort=(r.jam||'00:00:00').slice(0,5).replace(/:/g,'-');
-      const prefix=r.app_source==='KEYLOGGER'?'RITADI_KEYLOGGER':'RITADI_SCANAUDIT';
-      m.set(key,{key,fileName:`${prefix}_${r.tanggal}_${jamShort}`,device:r.device_name||'-',user:r.user_name||'',tanggal:r.tanggal,jam:r.jam,items:[],valid:0});
+      const prefix=isRtd?'RTD_TRACEDESK':(r.app_source==='KEYLOGGER'?'RITADI_KEYLOGGER':'RITADI_SCANAUDIT');
+      m.set(key,{
+        key,
+        isRtd,
+        appSource:r.app_source,
+        sessionId:r.session_id,
+        fileName:`${prefix}_${r.tanggal}_${jamShort}`,
+        device:r.device_name||'-',
+        user:r.user_name||'',
+        tanggal:r.tanggal,
+        jam:r.jam,
+        items:[],
+        valid:0
+      });
     }
     const g=m.get(key);
     g.items.push(r);
@@ -671,22 +685,70 @@ const pdtLiveGroups=()=>{
   }
   return [...m.values()];
 };
-const pdtLiveDownload=key=>{
-  const g=pdtLiveGroups().find(x=>x.key===key);
+
+const pdtLiveDownload=(key,onlyRtd=false)=>{
+  const g=pdtLiveGroups(onlyRtd).find(x=>x.key===key);
   if(!g)return;
   const cell=v=>{const s=String(v??'');return /[",\n\r]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
   const sorted=[...g.items].sort((a,b)=>a.id-b.id);
+  if(g.isRtd){
+    const head='Journey,Tanggal,Jam';
+    const body=sorted.map(r=>[r.awb_number||'-',r.tanggal||'',r.jam||'00:00:00'].map(cell).join(','));
+    userDownload(`${g.fileName}.csv`,[head,...body].join('\r\n'));
+    return;
+  }
   const head='Awb_number,Tanggal,Jam,USER,Destinasi,Kiloan,Status';
   const body=sorted.map(r=>[`="${r.awb_number}"`,r.tanggal,r.jam,r.user_name||'',r.destination||'',r.weight||'',r.status].map(cell).join(','));
   userDownload(`${g.fileName}.csv`,[head,...body].join('\r\n'));
 };
+
+const pdtLiveDelete=async(key,onlyRtd=false)=>{
+  if(!legutiIsAdmin(S.role))return alert('Hanya admin yang dapat menghapus sesi.');
+  const g=pdtLiveGroups(onlyRtd).find(x=>x.key===key);
+  if(!g)return;
+  if(!confirm(`Hapus sesi "${g.fileName}" (${fmt(g.items.length)} baris)? Data yang dihapus tidak bisa dikembalikan.`))return;
+  try{
+    const{error}=await sb
+      .from('pdt_scan_logs')
+      .delete()
+      .eq('app_source',g.appSource)
+      .eq('session_id',g.sessionId);
+    if(error)throw error;
+    await pdtLiveLoad();
+    toast(`Sesi ${g.fileName} dihapus`);
+  }catch(e){
+    alert('Gagal menghapus sesi: '+(e.message||e));
+  }
+};
+
 const pdtLiveRender=()=>{
   const box=document.getElementById('pdtLiveBox');
   if(!box)return;
-  const groups=pdtLiveGroups();
-  box.innerHTML=`<div class="ops-section"><div class="ux-panel-head"><h3>Hasil Scan PDT Live (Siap Unduh)</h3><button type="button" class="btn" id="pdtLiveRefresh">↻ Refresh</button></div>${groups.length?`<div class="ops-tablewrap"><table class="ops-table"><thead><tr><th>File Hasil Sesi</th><th>Perangkat</th><th>Jumlah Scan</th><th>Aksi</th></tr></thead><tbody>${groups.map(g=>`<tr><td><b>${esc(g.fileName)}</b></td><td><span class="ux-tag" style="font-size:12px">${esc(g.device)}</span></td><td>${fmt(g.valid)} Valid / ${fmt(g.items.length)} Total</td><td><button type="button" class="ux-button teal" data-pdt-dl="${esc(g.key)}">↓ DOWNLOAD HASIL</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="ops-empty">Belum ada kiriman scan live dari perangkat PDT.</div>'}</div>`;
+  const pdtGroups=pdtLiveGroups(false);
+  const rtdGroups=pdtLiveGroups(true);
+  const trashSvg='<svg class="i" viewBox="0 0 24 24" style="font-size:15px"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13"/></svg>';
+  const actionBtns=(g,dlAttr,delAttr)=>`
+    <div style="display:inline-flex;gap:8px;align-items:center;justify-content:flex-end">
+      <button type="button" class="ux-button teal" ${dlAttr}="${esc(g.key)}">↓ DOWNLOAD HASIL</button>
+      ${legutiIsAdmin(S.role)?`<button type="button" class="btn danger" ${delAttr}="${esc(g.key)}" title="Hapus sesi ini" aria-label="Hapus sesi" style="min-height:44px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center">${trashSvg}</button>`:''}
+    </div>`;
+
+  box.innerHTML=`
+    <div class="ops-section">
+      <div class="ux-panel-head"><h3>Hasil Scan PDT Live (Siap Unduh)</h3><button type="button" class="btn" id="pdtLiveRefresh">↻ Refresh</button></div>
+      ${pdtGroups.length?`<div class="ops-tablewrap"><table class="ops-table"><thead><tr><th>File Hasil Sesi</th><th>Perangkat</th><th>Jumlah Scan</th><th>Aksi</th></tr></thead><tbody>${pdtGroups.map(g=>`<tr><td><b>${esc(g.fileName)}</b></td><td><span class="ux-tag" style="font-size:12px">${esc(g.device)}</span></td><td>${fmt(g.valid)} Valid / ${fmt(g.items.length)} Total</td><td>${actionBtns(g,'data-pdt-dl','data-pdt-del')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="ops-empty">Belum ada kiriman scan live dari perangkat PDT.</div>'}
+    </div>
+    <div class="ops-section">
+      <div class="ux-panel-head"><h3>Hasil Scan RTD Trace Desk (Siap Unduh)</h3><button type="button" class="btn" id="rtdLiveRefresh">↻ Refresh</button></div>
+      ${rtdGroups.length?`<div class="ops-tablewrap"><table class="ops-table"><thead><tr><th>File Hasil Sesi</th><th>Perangkat</th><th>Jumlah Scan</th><th>Aksi</th></tr></thead><tbody>${rtdGroups.map(g=>`<tr><td><b>${esc(g.fileName)}</b></td><td><span class="ux-tag" style="font-size:12px">${esc(g.device)}</span></td><td>${fmt(g.items.length)} Total</td><td>${actionBtns(g,'data-rtd-dl','data-rtd-del')}</td></tr>`).join('')}</tbody></table></div>`:'<div class="ops-empty">Belum ada kiriman scan live dari RTD Trace Desk.</div>'}
+    </div>`;
+
   box.querySelector('#pdtLiveRefresh').onclick=()=>pdtLiveLoad();
-  box.querySelectorAll('[data-pdt-dl]').forEach(b=>b.onclick=()=>pdtLiveDownload(b.dataset.pdtDl));
+  box.querySelector('#rtdLiveRefresh').onclick=()=>pdtLiveLoad();
+  box.querySelectorAll('[data-pdt-dl]').forEach(b=>b.onclick=()=>pdtLiveDownload(b.dataset.pdtDl,false));
+  box.querySelectorAll('[data-rtd-dl]').forEach(b=>b.onclick=()=>pdtLiveDownload(b.dataset.rtdDl,true));
+  box.querySelectorAll('[data-pdt-del]').forEach(b=>b.onclick=()=>pdtLiveDelete(b.dataset.pdtDel,false));
+  box.querySelectorAll('[data-rtd-del]').forEach(b=>b.onclick=()=>pdtLiveDelete(b.dataset.rtdDel,true));
 };
 let pdtLiveBusy=false,pdtLiveTimer=null;
 const pdtLiveLoad=async()=>{
