@@ -708,14 +708,23 @@ const pdtLiveDelete=async(key,onlyRtd=false)=>{
   if(!g)return;
   if(!confirm(`Hapus sesi "${g.fileName}" (${fmt(g.items.length)} baris)? Data yang dihapus tidak bisa dikembalikan.`))return;
   try{
-    const{error}=await sb
-      .from('pdt_scan_logs')
-      .delete()
-      .eq('app_source',g.appSource)
-      .eq('session_id',g.sessionId);
-    if(error)throw error;
+    const ids=g.items.map(r=>r.id).filter(Boolean);
+    let totalDeleted=0;
+    for(let i=0;i<ids.length;i+=200){
+      const chunk=ids.slice(i,i+200);
+      const{error,count}=await sb
+        .from('pdt_scan_logs')
+        .delete({count:'exact'})
+        .in('id',chunk);
+      if(error)throw error;
+      totalDeleted+=(count||0);
+    }
+    if(totalDeleted===0){
+      alert('0 baris terhapus. Pastikan policy DELETE (RLS) pada tabel pdt_scan_logs sudah aktif di Supabase.');
+      return;
+    }
     await pdtLiveLoad();
-    toast(`Sesi ${g.fileName} dihapus`);
+    toast(`Sesi ${g.fileName} dihapus (${fmt(totalDeleted)} baris)`);
   }catch(e){
     alert('Gagal menghapus sesi: '+(e.message||e));
   }
