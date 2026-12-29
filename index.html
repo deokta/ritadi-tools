@@ -674,10 +674,10 @@ const rtdLoadResets=async()=>{
   }
 };
 
-const rtdMarkSessionReset=async(deviceKey)=>{
+const rtdMarkSessionReset=async(deviceKey,lastCreatedAt)=>{
   const{error}=await sb.from('rtd_session_resets').upsert({
     device_key:deviceKey,
-    reset_at:new Date().toISOString(),
+    reset_at:lastCreatedAt||new Date().toISOString(),
     reset_by:(P&&(P.full_name||P.nik))||S.role||'admin'
   },{onConflict:'device_key'});
   if(error)throw error;
@@ -734,7 +734,8 @@ const pdtLiveDownload=async(key,onlyRtd=false)=>{
 
     if(legutiIsAdmin(S.role)){
       try{
-        await rtdMarkSessionReset(g.device);
+        const lastRow=sorted[sorted.length-1];
+        await rtdMarkSessionReset(g.device,lastRow&&lastRow.created_at);
         await pdtLiveLoad();
         toast(`CSV diunduh & hitungan ${g.device} di-reset ke 0`);
       }catch(e){
@@ -756,7 +757,9 @@ const pdtLiveDelete=async(key,onlyRtd=false)=>{
   if(onlyRtd){
     if(!confirm(`Reset angka dashboard untuk perangkat "${g.device}" ke 0? Data di PC dan database tetap aman.`))return;
     try{
-      await rtdMarkSessionReset(g.device);
+      const sorted=[...g.items].sort((a,b)=>a.id-b.id);
+      const lastRow=sorted[sorted.length-1];
+      await rtdMarkSessionReset(g.device,lastRow&&lastRow.created_at);
       await pdtLiveLoad();
       toast(`Hitungan ${g.device} di-reset ke 0`);
     }catch(e){
