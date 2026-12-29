@@ -822,11 +822,20 @@ const pdtLiveLoad=async()=>{
   pdtLiveBusy=true;
   try{
     await rtdLoadResets();
-    const{data:x,error}=await sb.from('pdt_scan_logs').select('*').order('id',{ascending:false}).limit(5000);
-    if(!error&&Array.isArray(x)){
-      pdtLiveRows=x;
-      if(view==='pdt')pdtLiveRender();
+    let rows=[];
+    for(let i=0;i<5000;i+=1000){
+      const{data:x,error}=await sb
+        .from('pdt_scan_logs')
+        .select('*')
+        .order('id',{ascending:false})
+        .range(i,i+999);
+      if(error)throw error;
+      if(!Array.isArray(x)||!x.length)break;
+      rows=rows.concat(x);
+      if(x.length<1000)break;
     }
+    pdtLiveRows=rows;
+    if(view==='pdt')pdtLiveRender();
   }finally{
     pdtLiveBusy=false;
   }
