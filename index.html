@@ -970,4 +970,13 @@ const _chrome=chrome;
 chrome=function(){_chrome();document.body.dataset.view=view;const on=view==="ai";document.body.classList.toggle("ai-on",on);root.hidden=!on;if(on){document.getElementById("vx").hidden=true;mount()}else if(built)drawer(false)};
 const _page=page;page=function(){if(view==="ai")return;_page()};
 })();
-</script><link rel="stylesheet" href="manifest-details.css"><script src="manifest-details.js"></script></body></html>
+</script><link rel="stylesheet" href="manifest-details.css"><script src="manifest-details.js"></script>
+<script>
+if (window.matchMedia("(pointer: fine)").matches) {
+  const s = document.createElement("script");
+  s.src = "https://cdn.jsdelivr.net/gh/adryd325/oneko.js@main/oneko.js";
+  s.dataset.cat = "https://cdn.jsdelivr.net/gh/adryd325/oneko.js@main/oneko.gif";
+  document.body.appendChild(s);
+}
+</script>
+</body></html>
