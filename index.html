@@ -974,81 +974,110 @@ const _page=page;page=function(){if(view==="ai")return;_page()};
 <link rel="stylesheet" href="manifest-details.css">
 <script src="manifest-details.js"></script>
 <style id="leguti-cat-style">
-#leguti-cat{position:fixed;left:0;top:0;width:64px;height:64px;pointer-events:none;z-index:99999;will-change:transform;filter:drop-shadow(0 6px 12px rgba(0,0,0,.45))}
-#leguti-cat .cat-flip{width:100%;height:100%;transition:transform .16s ease-out;transform-origin:center}
-#leguti-cat .cat-body{width:100%;height:100%;transform-origin:50% 80%}
-#leguti-cat .cat-tail{transform-origin:24px 54px;animation:catTail 2s ease-in-out infinite}
-#leguti-cat.running .cat-tail{animation-duration:.45s}
-#leguti-cat.running .cat-body{animation:catRun .28s ease-in-out infinite alternate}
-#leguti-cat.running .cat-paw-f{animation:catPaw .28s ease-in-out infinite alternate}
-#leguti-cat.running .cat-paw-b{animation:catPaw .28s ease-in-out .14s infinite alternate}
-#leguti-cat.sleeping .cat-body{animation:catBreathe 2.6s ease-in-out infinite}
-#leguti-cat.sleeping .cat-tail{animation-duration:3.5s}
+#leguti-cat{position:fixed;left:0;top:0;width:76px;height:76px;pointer-events:none;z-index:99999;will-change:transform}
+#leguti-cat .cat-tilt{width:100%;height:100%;transform-origin:50% 82%;will-change:transform}
+#leguti-cat .cat-flip{width:100%;height:100%;transition:transform .18s cubic-bezier(.22,1,.36,1);transform-origin:50% 50%}
+#leguti-cat .cat-body{width:100%;height:100%;overflow:visible;transform-origin:50% 84%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.42))}
+#leguti-cat .cat-tail{transform-origin:30px 73px;animation:lCatTail 2.4s ease-in-out infinite}
+#leguti-cat.running .cat-tail{animation-duration:.42s}
+#leguti-cat.running .cat-body{animation:lCatBounce .26s ease-in-out infinite alternate}
+#leguti-cat.running .cat-paw-l{animation:lCatPaw .26s ease-in-out infinite alternate}
+#leguti-cat.running .cat-paw-r{animation:lCatPaw .26s ease-in-out .13s infinite alternate}
+#leguti-cat.sleeping .cat-body{animation:lCatBreathe 2.8s ease-in-out infinite}
+#leguti-cat.sleeping .cat-tail{animation-duration:4s}
 #leguti-cat .cat-eyes-closed{display:none}
 #leguti-cat.blinking .cat-eyes-open,#leguti-cat.sleeping .cat-eyes-open{display:none}
 #leguti-cat.blinking .cat-eyes-closed,#leguti-cat.sleeping .cat-eyes-closed{display:block}
-#leguti-cat .cat-zzz{position:absolute;right:4px;top:-4px;font:700 12px/1 Inter,sans-serif;color:#14e0c4;opacity:0;pointer-events:none}
-#leguti-cat.sleeping .cat-zzz{animation:catZzz 2.2s ease-in-out infinite}
-@keyframes catTail{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(16deg)}}
-@keyframes catRun{from{transform:translateY(0) scaleY(1)}to{transform:translateY(-4px) scaleY(1.04)}}
-@keyframes catPaw{from{transform:translateY(0)}to{transform:translateY(-3.5px)}}
-@keyframes catBreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,.96)}}
-@keyframes catZzz{0%{opacity:0;transform:translate(0,4px) scale(.8)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-14px) scale(1.15)}}
+#leguti-cat .cat-zzz{position:absolute;right:2px;top:-2px;font:800 12px/1 Inter,sans-serif;color:#7ef5e7;text-shadow:0 0 8px rgba(20,224,196,.65);opacity:0;pointer-events:none}
+#leguti-cat.sleeping .cat-zzz{animation:lCatZzz 2.4s ease-in-out infinite}
+#leguti-cat .cat-heart{position:absolute;left:50%;top:2px;font-size:13px;color:#ff85a2;opacity:0;pointer-events:none;transform:translate(-50%,0)}
+#leguti-cat.happy .cat-heart{animation:lCatPop .75s ease-out forwards}
+@keyframes lCatTail{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(14deg)}}
+@keyframes lCatBounce{from{transform:translateY(0) scale(1.03,.97)}to{transform:translateY(-4.5px) scale(.97,1.04)}}
+@keyframes lCatPaw{from{transform:translateY(0)}to{transform:translateY(-3.5px)}}
+@keyframes lCatBreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,.96)}}
+@keyframes lCatZzz{0%{opacity:0;transform:translate(0,6px) scale(.75)}35%{opacity:1}100%{opacity:0;transform:translate(9px,-16px) scale(1.15)}}
+@keyframes lCatPop{0%{opacity:0;transform:translate(-50%,8px) scale(.4)}30%{opacity:1;transform:translate(-50%,-8px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-22px) scale(.9)}}
 </style>
 <script>
 (()=>{
   if(!window.matchMedia("(pointer: fine)").matches)return;
-  const SIZE=64;
+  const SIZE=76;
   const el=document.createElement("div");
   el.id="leguti-cat";
   el.style.width=el.style.height=SIZE+"px";
-  el.innerHTML=`<div class="cat-zzz">Zzz</div><div class="cat-flip"><svg class="cat-body" viewBox="0 0 80 80" fill="none">
-    <path class="cat-tail" d="M24 54 C9 52, 7 34, 18 27" stroke="#252d44" stroke-width="6.5" stroke-linecap="round"/>
-    <ellipse cx="40" cy="54" rx="17" ry="12.5" fill="#252d44" stroke="#4c6399" stroke-width="1.6"/>
-    <ellipse cx="42" cy="57" rx="9" ry="6.5" fill="#323d5c" opacity=".75"/>
-    <ellipse class="cat-paw-b" cx="30" cy="64" rx="5.2" ry="3.4" fill="#1b2133" stroke="#4c6399" stroke-width="1.3"/>
-    <ellipse class="cat-paw-f" cx="49" cy="64" rx="5.2" ry="3.4" fill="#1b2133" stroke="#4c6399" stroke-width="1.3"/>
-    <path d="M26 30 L22 12 L37 22 Z" fill="#252d44" stroke="#4c6399" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M27.5 27 L25.5 16.5 L34 22.5 Z" fill="#ff8fa3"/>
-    <path d="M54 30 L58 12 L43 22 Z" fill="#252d44" stroke="#4c6399" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M52.5 27 L54.5 16.5 L46 22.5 Z" fill="#ff8fa3"/>
-    <ellipse cx="40" cy="34" rx="18" ry="15.5" fill="#252d44" stroke="#4c6399" stroke-width="1.6"/>
-    <ellipse cx="28" cy="38.5" rx="3.2" ry="1.8" fill="#ff8fa3" opacity=".45"/>
-    <ellipse cx="52" cy="38.5" rx="3.2" ry="1.8" fill="#ff8fa3" opacity=".45"/>
+  el.innerHTML=`<div class="cat-zzz">Zzz</div><div class="cat-heart">❤</div><div class="cat-tilt"><div class="cat-flip"><svg class="cat-body" viewBox="0 0 100 100" fill="none">
+    <defs>
+      <linearGradient id="lCatFur" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="70%" stop-color="#edf2ff"/>
+        <stop offset="100%" stop-color="#d2dffb"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="50" cy="87.5" rx="22" ry="4.2" fill="rgba(2,8,28,.55)"/>
+    <g class="cat-tail">
+      <path d="M30 73 C14 71, 10 54, 18 44" stroke="#4a5d8a" stroke-width="14" stroke-linecap="round"/>
+      <path d="M30 73 C14 71, 10 54, 18 44" stroke="#eef3ff" stroke-width="9.4" stroke-linecap="round"/>
+      <circle cx="18" cy="44" r="4.6" fill="#ffd6e2" opacity=".75"/>
+    </g>
+    <path d="M50 23 C56 23,60 24,62 25 C65 18,70 15,73 17 C76 19,76 26,75 33 C80 39,82 46,80 53 C80 61,82 69,78 76 C74 82,64 84,50 84 C36 84,26 82,22 76 C18 69,20 61,20 53 C18 46,20 39,25 33 C24 26,24 19,27 17 C30 15,35 18,38 25 C40 24,44 23,50 23 Z" fill="url(#lCatFur)" stroke="#4a5d8a" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M28.5 29 C28 24,28.5 20.5,30 20.5 C31.5 20.5,34 22.5,35.5 26.5 C33 27.5,30.5 28.5,28.5 29 Z" fill="#ffb3c6"/>
+    <path d="M71.5 29 C72 24,71.5 20.5,70 20.5 C68.5 20.5,66 22.5,64.5 26.5 C67 27.5,69.5 28.5,71.5 29 Z" fill="#ffb3c6"/>
+    <path d="M50 25.5 L50 30 M44.5 26.5 L45.5 30 M55.5 26.5 L54.5 30" stroke="#c3d1ee" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="50" cy="72.5" rx="15.5" ry="9.8" fill="#ffffff" opacity=".88"/>
+    <path d="M21.5 57.5 Q50 66.5 78.5 57.5" stroke="#e84855" stroke-width="4.4" stroke-linecap="round"/>
+    <circle cx="50" cy="64.5" r="4.8" fill="#fbbf24" stroke="#b45309" stroke-width="1.3"/>
+    <circle cx="50" cy="65.2" r="1.15" fill="#92400e"/>
+    <line x1="50" y1="66.2" x2="50" y2="68.5" stroke="#92400e" stroke-width="1.2" stroke-linecap="round"/>
+    <circle cx="48.4" cy="62.7" r="1.1" fill="#fef3c7"/>
+    <ellipse cx="29" cy="48.8" rx="4.4" ry="2.5" fill="#ff9eb5" opacity=".58"/>
+    <ellipse cx="71" cy="48.8" rx="4.4" ry="2.5" fill="#ff9eb5" opacity=".58"/>
     <g class="cat-eyes-open">
-      <circle cx="33" cy="33" r="3.6" fill="#14e0c4"/><circle class="cat-pupil" cx="33.8" cy="33" r="2" fill="#071026"/><circle cx="32" cy="31.7" r="1.1" fill="#fff"/>
-      <circle cx="47" cy="33" r="3.6" fill="#14e0c4"/><circle class="cat-pupil" cx="47.8" cy="33" r="2" fill="#071026"/><circle cx="46" cy="31.7" r="1.1" fill="#fff"/>
+      <ellipse cx="36.5" cy="43.5" rx="5.2" ry="5.6" fill="#182138"/>
+      <g class="cat-gaze"><circle cx="34.8" cy="41.4" r="2.1" fill="#ffffff"/><circle cx="38.2" cy="45.6" r="1" fill="#d6f8ff"/><ellipse cx="36.5" cy="46.4" rx="2.5" ry="1" fill="#38bdf8" opacity=".32"/></g>
+      <ellipse cx="63.5" cy="43.5" rx="5.2" ry="5.6" fill="#182138"/>
+      <g class="cat-gaze"><circle cx="61.8" cy="41.4" r="2.1" fill="#ffffff"/><circle cx="65.2" cy="45.6" r="1" fill="#d6f8ff"/><ellipse cx="63.5" cy="46.4" rx="2.5" ry="1" fill="#38bdf8" opacity=".32"/></g>
     </g>
     <g class="cat-eyes-closed">
-      <path d="M29.2 34 Q33 37.8 36.8 34" stroke="#9fb3d9" stroke-width="2" stroke-linecap="round"/>
-      <path d="M43.2 34 Q47 37.8 50.8 34" stroke="#9fb3d9" stroke-width="2" stroke-linecap="round"/>
+      <path d="M31.5 44 Q36.5 48.2 41.5 44" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M58.5 44 Q63.5 48.2 68.5 44" stroke="#1e293b" stroke-width="2.6" stroke-linecap="round"/>
     </g>
-    <polygon points="40,37 38,35 42,35" fill="#ff8fa3"/>
-    <path d="M36.5 38.6 Q38.2 40.5 40 38.6 Q41.8 40.5 43.5 38.6" stroke="#b6c6ee" stroke-width="1.4" stroke-linecap="round"/>
-    <path d="M23 35.5 L15 34 M23 38.5 L15 39.5 M57 35.5 L65 34 M57 38.5 L65 39.5" stroke="#6d84b8" stroke-width="1.2" stroke-linecap="round"/>
-  </svg></div>`;
+    <ellipse cx="50" cy="46.2" rx="2.3" ry="1.6" fill="#fb8da0"/>
+    <path d="M45.2 48.8 Q47.6 51.8 50 48.5 Q52.4 51.8 54.8 48.8" stroke="#2c3a57" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23.5 45.5 L16 44 M23 49 L16 49.8 M76.5 45.5 L84 44 M77 49 L84 49.8" stroke="#8fa3cf" stroke-width="1.6" stroke-linecap="round" opacity=".82"/>
+    <g class="cat-paw-l"><ellipse cx="37" cy="81.5" rx="7" ry="4.5" fill="#f8faff" stroke="#4a5d8a" stroke-width="2.2"/><path d="M35.2 83.2 v2 M38.8 83.2 v2" stroke="#93a6ce" stroke-width="1.3" stroke-linecap="round"/></g>
+    <g class="cat-paw-r"><ellipse cx="63" cy="81.5" rx="7" ry="4.5" fill="#f8faff" stroke="#4a5d8a" stroke-width="2.2"/><path d="M61.2 83.2 v2 M64.8 83.2 v2" stroke="#93a6ce" stroke-width="1.3" stroke-linecap="round"/></g>
+  </svg></div></div>`;
   document.body.appendChild(el);
 
-  const flip=el.querySelector(".cat-flip"),pupils=el.querySelectorAll(".cat-pupil");
-  let x=window.innerWidth/2,y=window.innerHeight/2,tx=x,ty=y,dir=1,hop=0,hopV=0,lastMove=performance.now();
+  const flip=el.querySelector(".cat-flip"),tiltEl=el.querySelector(".cat-tilt"),gazes=el.querySelectorAll(".cat-gaze");
+  let x=window.innerWidth/2,y=window.innerHeight/2,tx=x,ty=y,dir=1,tilt=0,hop=0,hopV=0,lastMove=performance.now(),happyT=0;
 
   window.addEventListener("mousemove",e=>{tx=e.clientX;ty=e.clientY;lastMove=performance.now()},{passive:true});
-  window.addEventListener("mousedown",()=>{if(hop===0)hopV=-5.2;lastMove=performance.now()},{passive:true});
+  window.addEventListener("mousedown",()=>{
+    if(hop===0)hopV=-5.6;
+    lastMove=performance.now();
+    el.classList.remove("happy");void el.offsetWidth;el.classList.add("happy");
+    clearTimeout(happyT);happyT=setTimeout(()=>el.classList.remove("happy"),800);
+  },{passive:true});
 
   setInterval(()=>{
     if(!el.classList.contains("sleeping")){
       el.classList.add("blinking");
-      setTimeout(()=>el.classList.remove("blinking"),140);
+      setTimeout(()=>el.classList.remove("blinking"),150);
     }
-  },3800);
+  },3600);
 
   const tick=(now)=>{
-    const dx=tx-x,dy=ty-y,dist=Math.hypot(dx,dy),stopDist=38;
+    const dx=tx-x,dy=ty-y,dist=Math.hypot(dx,dy),stopDist=42;
+    let targetTilt=0;
     if(dist>stopDist){
-      const ease=Math.min(.14,Math.max(.06,dist/600));
-      x+=(dx-(dx/dist)*stopDist)*ease;
-      y+=(dy-(dy/dist)*stopDist)*ease;
+      const ease=Math.min(.13,Math.max(.055,dist/620));
+      const vx=(dx-(dx/dist)*stopDist)*ease;
+      const vy=(dy-(dy/dist)*stopDist)*ease;
+      x+=vx;y+=vy;
       if(Math.abs(dx)>4)dir=dx>0?1:-1;
+      targetTilt=Math.max(-9,Math.min(9,vx*1.1));
       el.classList.add("running");
       el.classList.remove("sleeping");
     }else{
@@ -1056,10 +1085,12 @@ const _page=page;page=function(){if(view==="ai")return;_page()};
       if(now-lastMove>4000)el.classList.add("sleeping");
       else el.classList.remove("sleeping");
     }
-    if(hop<0||hopV<0){hop+=hopV;hopV+=0.42;if(hop>0){hop=0;hopV=0}}
-    const ang=Math.atan2(dy,dx*dir),px=Math.cos(ang)*1.2,py=Math.sin(ang)*1.2;
-    pupils[0].setAttribute("cx",33+px);pupils[0].setAttribute("cy",33+py);
-    pupils[1].setAttribute("cx",47+px);pupils[1].setAttribute("cy",33+py);
+    tilt+=(targetTilt-tilt)*0.16;
+    if(hop<0||hopV<0){hop+=hopV;hopV+=0.44;if(hop>0){hop=0;hopV=0}}
+    const ang=Math.atan2(dy,dx*dir),px=(Math.cos(ang)*1.2).toFixed(2),py=(Math.sin(ang)*1.2).toFixed(2);
+    gazes[0].setAttribute("transform",`translate(${px} ${py})`);
+    gazes[1].setAttribute("transform",`translate(${px} ${py})`);
+    tiltEl.style.transform=`rotate(${tilt.toFixed(2)}deg)`;
     flip.style.transform=`scaleX(${dir})`;
     el.style.transform=`translate3d(${(x-SIZE/2).toFixed(1)}px,${(y-SIZE/2+hop).toFixed(1)}px,0)`;
     requestAnimationFrame(tick);
